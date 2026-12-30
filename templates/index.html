@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudoku</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <h1>Sudoku</h1>
+        <span id="daily-badge" class="badge hidden">Daily</span>
+      </div>
+
+      <div class="header-controls">
+        <div class="difficulty-group" role="group" aria-label="Difficulty">
+          <button type="button" class="diff-btn" data-difficulty="easy">Easy</button>
+          <button type="button" class="diff-btn active" data-difficulty="medium">Medium</button>
+          <button type="button" class="diff-btn" data-difficulty="hard">Hard</button>
+        </div>
+
+        <button type="button" id="daily-btn" class="btn btn-outline" title="Play Today's Daily Challenge">
+          Daily
+        </button>
+        <button type="button" id="stats-btn" class="btn btn-outline" title="View Statistics">
+          Stats
+        </button>
+        <button type="button" id="theme-toggle" class="btn btn-icon" aria-label="Toggle theme" title="Toggle Dark/Light Theme">
+          <span id="theme-icon">☾</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <section class="board-section" aria-label="Sudoku Board">
+        <div class="status-strip">
+          <div class="status-item">
+            <span class="status-label">Difficulty</span>
+            <span id="status-difficulty" class="status-value">Medium</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Mistakes</span>
+            <span id="status-mistakes" class="status-value">0 / 3</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Hints</span>
+            <span id="status-hints" class="status-value">0</span>
+          </div>
+          <div class="status-item">
+            <span class="status-label">Time</span>
+            <span id="status-timer" class="status-value mono">00:00</span>
+          </div>
+        </div>
+
+        <div class="board-wrapper">
+          <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="9 by 9 Sudoku grid"></div>
+
+          <div id="pause-overlay" class="pause-overlay hidden" aria-live="polite">
+            <div class="pause-card">
+              <h2>Game Paused</h2>
+              <p>The timer is stopped. Resume when you're ready.</p>
+              <button type="button" id="resume-btn" class="btn btn-primary">Resume Game</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="feedback-banner" class="feedback-banner" role="status" aria-live="polite"></div>
+      </section>
+
+      <aside class="controls-section" aria-label="Game Controls">
+        <div class="action-grid">
+          <button type="button" id="undo-btn" class="tool-btn" title="Undo (Ctrl+Z)">
+            <span class="tool-icon">↶</span>
+            <span>Undo</span>
+          </button>
+          <button type="button" id="redo-btn" class="tool-btn" title="Redo (Ctrl+Y)">
+            <span class="tool-icon">↷</span>
+            <span>Redo</span>
+          </button>
+          <button type="button" id="erase-btn" class="tool-btn" title="Erase (Backspace/Delete)">
+            <span class="tool-icon">⌫</span>
+            <span>Erase</span>
+          </button>
+          <button type="button" id="notes-btn" class="tool-btn" aria-pressed="false" title="Notes Mode (N)">
+            <span class="tool-icon">✎</span>
+            <span>Notes <em id="notes-state" class="pill">OFF</em></span>
+          </button>
+          <button type="button" id="hint-btn" class="tool-btn" title="Reveal a cell">
+            <span class="tool-icon">💡</span>
+            <span>Hint</span>
+          </button>
+          <button type="button" id="pause-btn" class="tool-btn" title="Pause / Resume (P)">
+            <span class="tool-icon" id="pause-icon">⏸</span>
+            <span id="pause-label">Pause</span>
+          </button>
+        </div>
+
+        <div class="numpad" role="group" aria-label="Number Pad">
+          <button type="button" class="num-btn" data-num="1">1</button>
+          <button type="button" class="num-btn" data-num="2">2</button>
+          <button type="button" class="num-btn" data-num="3">3</button>
+          <button type="button" class="num-btn" data-num="4">4</button>
+          <button type="button" class="num-btn" data-num="5">5</button>
+          <button type="button" class="num-btn" data-num="6">6</button>
+          <button type="button" class="num-btn" data-num="7">7</button>
+          <button type="button" class="num-btn" data-num="8">8</button>
+          <button type="button" class="num-btn" data-num="9">9</button>
+        </div>
+
+        <div class="settings-row">
+          <label for="max-mistakes-select">Max Mistakes:</label>
+          <select id="max-mistakes-select">
+            <option value="3" selected>3 (Standard)</option>
+            <option value="5">5 (Relaxed)</option>
+            <option value="10">10 (Casual)</option>
+          </select>
+        </div>
+
+        <div class="primary-actions">
+          <button type="button" id="new-game-btn" class="btn btn-primary">New Game</button>
+          <button type="button" id="restart-btn" class="btn btn-outline">Restart</button>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Completion / Game Over Modal -->
+  <div id="result-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card">
+      <h2 id="result-title">Puzzle Solved!</h2>
+      <p id="result-subtitle" class="modal-subtitle"></p>
+      <div class="result-stats">
+        <div class="stat-box">
+          <span class="stat-label">Time</span>
+          <span id="result-time" class="stat-value mono">00:00</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Mistakes</span>
+          <span id="result-mistakes" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Hints</span>
+          <span id="result-hints" class="stat-value">0</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="modal-restart-btn" class="btn btn-outline">Restart</button>
+        <button type="button" id="modal-new-game-btn" class="btn btn-primary">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Modal -->
+  <div id="stats-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stats-title">Statistics</h2>
+        <button type="button" id="close-stats-btn" class="btn btn-icon" aria-label="Close statistics">✕</button>
+      </div>
+      <div class="result-stats">
+        <div class="stat-box">
+          <span class="stat-label">Played</span>
+          <span id="stat-played" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Completed</span>
+          <span id="stat-completed" class="stat-value">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Best Time</span>
+          <span id="stat-best" class="stat-value mono">--:--</span>
+        </div>
+      </div>
+      <div class="best-by-diff">
+        <div><span>Easy Best</span><strong id="stat-best-easy" class="mono">--:--</strong></div>
+        <div><span>Medium Best</span><strong id="stat-best-medium" class="mono">--:--</strong></div>
+        <div><span>Hard Best</span><strong id="stat-best-hard" class="mono">--:--</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+</body>
+</html>
